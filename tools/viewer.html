@@ -1,0 +1,14 @@
+<!doctype html><body style="margin:0;background:#777"><script type="module">
+import * as THREE from 'three'; import { loadCat } from '/src/cat-model.js'; import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(1); document.body.append(r.domElement);
+r.shadowMap.enabled = true; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1;
+const s = new THREE.Scene(); s.background = new THREE.Color(.32, .33, .34); const hdr = await new HDRLoader().loadAsync('/assets/sky_day_1k.hdr'); hdr.mapping = THREE.EquirectangularReflectionMapping; const d = hdr.image.data, mx = THREE.DataUtils.toHalfFloat(12); for (let i = 0; i < d.length; i++) if (d[i] > mx) d[i] = mx; s.environment = hdr; s.environmentIntensity = .55;
+const L = new THREE.DirectionalLight(0xfff0dd, 2.6); L.position.set(1.5, 2, 1.6); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); Object.assign(L.shadow.camera, { left: -.5, right: .5, top: .5, bottom: -.5, near: .1, far: 6 }); L.shadow.normalBias = .004; s.add(L);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ color: 0x8a8478 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
+const c = await loadCat('/assets/cat.bin'); s.add(c.group); window.cat = c; window.THREE = THREE;
+if (q.get('anim')) { const { CatAnim } = await import('/src/cat-anim.js'); window.anim = new CatAnim(c); }
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .02, 50);
+window.shot = (p, t, fn) => { fn?.(); cam.position.set(...p); cam.lookAt(...t); r.render(s, cam); }; 
+window.pose = (o, T = 1.5, extra = 0) => { const st = Object.assign({ pos: new THREE.Vector3(), yaw: 0, speed: 0, turn: 0, grounded: true, vy: 0, crouch: 0, pose: 'stand', ground: () => 0, look: { yaw: 0, pitch: 0 } }, o); anim.cycle = 0; for (let i = 0; i < T * 60; i++) anim.update(1 / 60, st); if (extra) { while ((anim.cycle % 1) > .03) anim.update(1/240, st); const c = anim.cycle; while (anim.cycle < c + extra) anim.update(1 / 240, st); } };
+window.ready = 1;
+</script>

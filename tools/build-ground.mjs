@@ -1,0 +1,9 @@
+import sharp from 'sharp'; const R = process.argv[2], O = new URL('../public/assets/', import.meta.url).pathname, N = 1024;
+const L = [['leafy_grass', [.72, .80, .62]], ['forest_leaves_03', [1.05, 1, .92]], ['river_small_rocks', [1, 1, 1]], ['rock_face_03', [.74, .84, .95]]];
+const raw = async (f, c) => { let s = sharp(f).resize(N, N).removeAlpha(); if (c === 1) s = s.greyscale(); return (await s.raw().toBuffer({ resolveWithObject: true })); };
+const A = Buffer.alloc(N * N * 4 * 4), B = Buffer.alloc(N * N * 4 * 4);
+await Promise.all(L.map(async ([n, t], l) => { const d = `${R}/${n}/`, [c, h, no, ar] = await Promise.all([raw(d + 'Diffuse.jpg'), raw(d + 'Displacement.jpg', 1), raw(d + 'nor_gl.jpg'), raw(d + 'arm.jpg')]); let mn = 255, mx = 0; const hc = h.info.channels; for (let i = 0; i < N * N; i++) { const v = h.data[i * hc]; mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  for (let i = 0; i < N * N; i++) { const o = (l * N * N + i) * 4; for (let j = 0; j < 3; j++) A[o + j] = Math.min(255, c.data[i * 3 + j] * t[j]); A[o + 3] = 1 + (h.data[i * hc] - mn) / (mx - mn || 1) * 254; B[o] = no.data[i * 3]; B[o + 1] = no.data[i * 3 + 1]; B[o + 2] = ar.data[i * 3 + 1]; B[o + 3] = Math.max(1, ar.data[i * 3]); } }));
+// colour and alpha kept in separate images: canvas premultiplies alpha
+const split = async (buf, name) => { const c = Buffer.alloc(N * N * 4 * 3), a = Buffer.alloc(N * N * 4); for (let i = 0; i < a.length; i++) { c[i * 3] = buf[i * 4]; c[i * 3 + 1] = buf[i * 4 + 1]; c[i * 3 + 2] = buf[i * 4 + 2]; a[i] = buf[i * 4 + 3]; } const r = { width: N, height: N * 4 }; await sharp(c, { raw: { ...r, channels: 3 } }).webp({ quality: 88 }).toFile(`${O}${name}_rgb.webp`); await sharp(a, { raw: { ...r, channels: 1 } }).webp({ quality: 80 }).toFile(`${O}${name}_a.webp`); };
+await split(A, 'ground_c'); await split(B, 'ground_n'); console.log('ground ok');

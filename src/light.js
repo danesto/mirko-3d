@@ -1,0 +1,3 @@
+import { ShaderChunk } from 'three';
+// custom diffuse falloff; speculars keep the true N.L so wrapped light can never blow up at grazing angles
+export const wrapLight = code => { const a = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', b = 'reflectedLight.directSpecular += irradiance *', s = ShaderChunk.lights_physical_pars_fragment; if (!s.includes(a) || !s.includes(b)) throw new Error('three.js lighting chunk changed'); return s.replace(a, code).replaceAll(b, 'reflectedLight.directSpecular += saturate( dot( geometryNormal, directLight.direction ) ) * directLight.color *'); };
